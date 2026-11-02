@@ -8,6 +8,11 @@ int main() {
     assert(cache.set("a", "1"));
     assert(cache.set("b", "2"));
     assert(cache.get("a") == "1");
+    assert(!cache.get("missing"));
+    assert(cache.timing_stats().get_requests == 2);
+    assert(cache.timing_stats().get_hits == 1);
+    assert(cache.timing_stats().get_misses == 1);
+    assert(cache.timing_stats().get_time.count() >= 0);
     assert(cache.set("c", "3"));
     assert(!cache.contains("b"));
     assert(cache.contains("a") && cache.contains("c"));

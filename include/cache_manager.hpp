@@ -11,6 +11,13 @@
 
 enum class EvictionPolicyType { LRU, FIFO };
 
+struct CacheTimingStats {
+    std::size_t get_requests = 0;
+    std::size_t get_hits = 0;
+    std::size_t get_misses = 0;
+    std::chrono::nanoseconds get_time{};
+};
+
 class CacheManager {
 public:
     explicit CacheManager(std::size_t capacity,
@@ -29,6 +36,7 @@ public:
     bool empty() { return size() == 0; }
     std::size_t capacity() const { return capacity_; }
     std::size_t purge_expired();
+    const CacheTimingStats& timing_stats() const { return timing_stats_; }
 
 private:
     void expire_entries();
@@ -37,4 +45,5 @@ private:
     std::unique_ptr<EvictionPolicy> policy_;
     MinHeap expirations_;
     std::size_t capacity_;
+    CacheTimingStats timing_stats_;
 };

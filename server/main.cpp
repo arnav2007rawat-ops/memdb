@@ -20,11 +20,7 @@
 namespace {
 
 struct Statistics {
-    std::size_t with_requests = 0;
     std::size_t without_requests = 0;
-    std::size_t hits = 0;
-    std::size_t misses = 0;
-    std::chrono::nanoseconds with_time{};
     std::chrono::nanoseconds without_time{};
 };
 
@@ -109,17 +105,19 @@ Response handle_request(const std::string& request, const std::string& file_path
     }
 
     if (path == "/stats" || path == "/api/stats") {
-        const std::size_t total = stats.hits + stats.misses;
+        const auto& cache_stats = cache.timing_stats();
+        const std::size_t total = cache_stats.get_hits + cache_stats.get_misses;
         const double hit_rate = total == 0
             ? 0.0
-            : static_cast<double>(stats.hits) * 100.0 / total;
+            : static_cast<double>(cache_stats.get_hits) * 100.0 / total;
         const double miss_rate = total == 0
             ? 0.0
-            : static_cast<double>(stats.misses) * 100.0 / total;
-        const double average_with_ms = stats.with_requests == 0
+            : static_cast<double>(cache_stats.get_misses) * 100.0 / total;
+        const double cache_time_ms =
+            std::chrono::duration<double, std::milli>(cache_stats.get_time).count();
+        const double average_with_ms = cache_stats.get_requests == 0
             ? 0.0
-            : std::chrono::duration<double, std::milli>(stats.with_time).count()
-                / stats.with_requests;
+            : cache_time_ms / cache_stats.get_requests;
         const double average_without_ms = stats.without_requests == 0
             ? 0.0
             : std::chrono::duration<double, std::milli>(stats.without_time).count()
@@ -128,14 +126,14 @@ Response handle_request(const std::string& request, const std::string& file_path
         std::ostringstream body;
         body << std::fixed << std::setprecision(2)
              << "{\n"
-             << "  \"with_requests\": " << stats.with_requests << ",\n"
+             << "  \"with_requests\": " << cache_stats.get_requests << ",\n"
              << "  \"without_requests\": " << stats.without_requests << ",\n"
-             << "  \"cache_hits\": " << stats.hits << ",\n"
-             << "  \"cache_misses\": " << stats.misses << ",\n"
+             << "  \"cache_hits\": " << cache_stats.get_hits << ",\n"
+             << "  \"cache_misses\": " << cache_stats.get_misses << ",\n"
              << "  \"hit_rate_percent\": " << hit_rate << ",\n"
              << "  \"miss_rate_percent\": " << miss_rate << ",\n"
              << "  \"total_with_ms\": "
-             << std::chrono::duration<double, std::milli>(stats.with_time).count()
+             << cache_time_ms
              << ",\n"
              << "  \"total_without_ms\": "
              << std::chrono::duration<double, std::milli>(stats.without_time).count()
@@ -155,28 +153,20 @@ Response handle_request(const std::string& request, const std::string& file_path
         return handle_without_request(file_path, stats);
     }
 
-    const auto started = std::chrono::steady_clock::now();
-    ++stats.with_requests;
     const auto cached = cache.get(file_path);
     if (cached) {
-        ++stats.hits;
         // Re-setting the value creates a new expiration record, renewing its TTL.
         cache.set(file_path, *cached, ttl);
-        stats.with_time += std::chrono::steady_clock::now() - started;
         return make_response(200, *cached);
     }
 
-    ++stats.misses;
     const auto contents = read_file(file_path);
     if (!contents) {
-        stats.with_time += std::chrono::steady_clock::now() - started;
         return make_response(404, "File not found\n");
     }
     if (!cache.set(file_path, *contents, ttl)) {
-        stats.with_time += std::chrono::steady_clock::now() - started;
         return make_response(500, "Unable to populate cache\n");
     }
-    stats.with_time += std::chrono::steady_clock::now() - started;
     return make_response(200, *contents);
 }
 

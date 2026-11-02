@@ -67,10 +67,18 @@ void CacheManager::evict_if_needed() {
 }
 
 std::optional<std::string> CacheManager::get(const std::string& key) {
+    const auto started = std::chrono::steady_clock::now();
+    ++timing_stats_.get_requests;
     expire_entries();
     CacheEntry* entry = table_.find(key);
-    if (!entry) return std::nullopt;
+    if (!entry) {
+        ++timing_stats_.get_misses;
+        timing_stats_.get_time += std::chrono::steady_clock::now() - started;
+        return std::nullopt;
+    }
     policy_->on_access(key);
+    ++timing_stats_.get_hits;
+    timing_stats_.get_time += std::chrono::steady_clock::now() - started;
     return entry->value;
 }
 bool CacheManager::get(const std::string& key, std::string& value) {
