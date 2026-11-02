@@ -69,5 +69,8 @@ add_test(NAME ttl_tests COMMAND test_ttl)
 add_executable(memdb_app app/main.cpp)
 target_link_libraries(memdb_app PRIVATE memdb)
 
+add_executable(memdb_server server/main.cpp)
+target_link_libraries(memdb_server PRIVATE memdb)
+
 add_executable(memdb_benchmark benchmarks/benchmark.cpp)
 target_link_libraries(memdb_benchmark PRIVATE memdb)

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemDB Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      color: #e8eefc;
+      background: #0b1020;
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 3rem 1.25rem;
+      background: #0b1020;
+    }
+    header { margin-bottom: 2rem; }
+    h1 { margin: 0 0 .4rem; letter-spacing: -.04em; }
+    .subtitle { color: #9eabd0; margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .card {
+      border: 1px solid #ffffff1a;
+      border-radius: 1rem;
+      padding: 1.15rem;
+      background: #151c32cc;
+      box-shadow: 0 1rem 2rem #0003;
+    }
+    .label { color: #9eabd0; font-size: .85rem; }
+    .value { display: block; font-size: 1.8rem; font-weight: 750; margin-top: .4rem; }
+    .timing { grid-column: 1 / -1; }
+    .bar-row { margin: 1rem 0; }
+    .bar-header { display: flex; justify-content: space-between; margin-bottom: .45rem; }
+    .bar-track { height: .8rem; overflow: hidden; border-radius: 999px; background: #ffffff12; }
+    .bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      transition: width .5s ease;
+    }
+    .bar.with { background: linear-gradient(90deg, #6d5dfc, #a78bfa); }
+    .bar.without { background: linear-gradient(90deg, #06b6d4, #2dd4bf); }
+    #error { color: #fda4af; min-height: 1.5rem; }
+    form {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin: 1.5rem 0;
+      padding: 1rem;
+      border: 1px solid #ffffff1a;
+      border-radius: 1rem;
+      background: #151c32aa;
+    }
+    input, button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #ffffff24;
+      border-radius: .55rem;
+      padding: .55rem .75rem;
+      background: #ffffff0d;
+    }
+    button { cursor: pointer; background: #6658e8; border-color: transparent; font-weight: 700; }
+    button:hover { background: #7c6ff2; }
+    @media (max-width: 520px) { form { align-items: stretch; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MemDB Dashboard</h1>
+    <p class="subtitle">Cache performance at a glance</p>
+  </header>
+  <form id="benchmark">
+    <label for="request_count">Requests (even number):</label>
+    <input id="request_count" type="number" min="2" step="2" value="10">
+    <button type="submit">Run requests</button>
+  </form>
+  <p id="error"></p>
+  <div class="grid">
+    <div class="card"><span class="label">With requests</span><span class="value" id="with_requests">-</span></div>
+    <div class="card"><span class="label">Without requests</span><span class="value" id="without_requests">-</span></div>
+    <div class="card"><span class="label">Cache hits</span><span class="value" id="cache_hits">-</span></div>
+    <div class="card"><span class="label">Cache misses</span><span class="value" id="cache_misses">-</span></div>
+    <div class="card"><span class="label">Hit rate</span><span class="value" id="hit_rate_percent">-</span></div>
+    <div class="card"><span class="label">Miss rate</span><span class="value" id="miss_rate_percent">-</span></div>
+    <div class="card"><span class="label">Cached entries</span><span class="value" id="cached_entries">-</span></div>
+    <div class="card timing">
+      <span class="label">Average request timing</span>
+      <div class="bar-row">
+        <div class="bar-header"><span>/with (cached)</span><strong id="total_with_ms">-</strong></div>
+        <div class="bar-track"><div class="bar with" id="with_bar"></div></div>
+        <small class="label">Average: <span id="average_with_ms">-</span></small>
+      </div>
+      <div class="bar-row">
+        <div class="bar-header"><span>/without (direct)</span><strong id="total_without_ms">-</strong></div>
+        <div class="bar-track"><div class="bar without" id="without_bar"></div></div>
+        <small class="label">Average: <span id="average_without_ms">-</span></small>
+      </div>
+      <small class="label">Bars show total time and are scaled against the slower route.</small>
+    </div>
+  </div>
+  <script>
+    async function updateStats() {
+      const error = document.getElementById("error");
+      try {
+        const response = await fetch("/api/stats");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const stats = await response.json();
+        for (const [key, value] of Object.entries(stats)) {
+          const element = document.getElementById(key);
+          if (element) {
+            element.textContent = key.endsWith("_percent")
+              ? `${value.toFixed(2)}%`
+              : key.endsWith("_ms") ? `${value.toFixed(2)} ms` : value;
+          }
+        }
+        const maxTime = Math.max(stats.total_with_ms, stats.total_without_ms, 0.001);
+        document.getElementById("with_bar").style.width =
+          `${stats.total_with_ms / maxTime * 100}%`;
+        document.getElementById("without_bar").style.width =
+          `${stats.total_without_ms / maxTime * 100}%`;
+        error.textContent = "";
+      } catch (requestError) {
+        error.textContent = `Unable to load statistics: ${requestError.message}`;
+      }
+    }
+    document.getElementById("benchmark").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const count = Number(document.getElementById("request_count").value);
+      const error = document.getElementById("error");
+      if (!Number.isInteger(count) || count < 2 || count % 2 !== 0) {
+        error.textContent = "Enter a positive even request count.";
+        return;
+      }
+      error.textContent = `Sending ${count / 2} requests to each route...`;
+      const requests = [];
+      for (let index = 0; index < count / 2; index += 1) {
+        requests.push(fetch("/with"));
+        requests.push(fetch("/without"));
+      }
+      await Promise.all(requests);
+      await updateStats();
+      error.textContent = `Completed ${count} requests (${count / 2} per route).`;
+    });
+    updateStats();
+    setInterval(updateStats, 2000);
+  </script>
+</body>
+</html>

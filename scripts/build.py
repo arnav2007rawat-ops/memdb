@@ -3,7 +3,7 @@ import subprocess
 import sys
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = PROJECT_ROOT / "build"
 
 
@@ -29,7 +29,7 @@ def application_path():
 def main():
     command = sys.argv[1] if len(sys.argv) > 1 else "test"
     if command not in {"test", "run"}:
-        print("Usage: python build.py [test|run] [capacity] [lru|fifo]",
+        print("Usage: python scripts/build.py [test|run] [capacity] [lru|fifo]",
               file=sys.stderr)
         return 2
 

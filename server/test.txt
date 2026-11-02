@@ -1,0 +1,55 @@
+MemDB is an educational in-memory caching system designed to demonstrate how
+data structures and cache policies work together in a practical application.
+It stores key-value pairs in memory and supports fast insertion, lookup,
+updating, deletion, expiration, and capacity-based eviction.
+
+The project is written in modern C++ and is organized into several focused
+components. A custom hash table provides key-based storage, while linked lists
+handle collisions through separate chaining. The cache manager coordinates
+these structures and exposes a simple interface for working with cached data.
+
+MemDB supports both least recently used and first in first out eviction
+policies. The LRU policy removes entries that have not been accessed recently.
+The FIFO policy removes entries in the order in which they were inserted.
+These policies make it possible to compare different strategies for managing a
+limited amount of memory.
+
+Entries can also have a time to live. When a TTL expires, the entry is removed
+from the cache and a later request must load the value again. Expiration
+records are ordered with a min-heap so that the cache can efficiently find the
+next entry that needs to be removed.
+
+The HTTP server exposes two file-reading routes. The /with route uses the
+CacheManager and can return a cached copy of this file after the first
+request. Its TTL is refreshed whenever the cached value is requested. The
+/without route reads the file directly from disk and does not use the cache.
+Comparing these routes makes the effect of caching visible under repeated
+requests.
+
+The server also provides a statistics API. It reports request counts, cache
+hits, cache misses, hit rate, miss rate, average request time, total request
+time, and the number of cached entries. The dashboard periodically requests
+these statistics and displays them in a browser-friendly view.
+
+Performance measurements depend on file size, operating-system caching,
+storage speed, CPU load, network overhead, and the number of concurrent
+requests. A larger file makes the difference between direct file access and
+cached access easier to observe. For this reason, this sample contains enough
+text to provide a useful workload for the dashboard benchmark.
+
+Caching improves repeated reads because the application avoids repeating the
+same file operation for every request. However, cached data can become stale
+when the source file changes. A short TTL limits how long stale data remains in
+memory, while a longer TTL generally provides more cache hits for a stable
+file.
+
+This sample file is intentionally plain text so that it can be used with curl,
+the development dashboard, automated tests, and manual experiments. Start the
+server with the development script and open the dashboard in a browser:
+
+python3 scripts/dev.py server/test.txt
+
+Then visit http://localhost:8080/dashboard. Run an even number of requests
+from the dashboard to send half of them through /with and half through
+/without. The resulting counters and timing bars provide a simple comparison
+of the two access paths.

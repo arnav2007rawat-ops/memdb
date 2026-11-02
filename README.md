@@ -147,7 +147,9 @@ MemDB/
 ├── benchmarks/
 │   ├── benchmark.cpp
 │   └── results/
-├── build.py
+├── scripts/
+│   ├── build.py
+│   └── dev.py
 ├── CMakeLists.txt
 ├── README.md
 └── .gitignore
@@ -163,7 +165,7 @@ Install or otherwise obtain:
 - A C++17-compatible compiler, such as GCC, Clang, or MSVC.
 - CMake 3.16 or newer.
 - Git.
-- Python 3 if using the optional `build.py` convenience script.
+- Python 3 if using the optional scripts in `scripts/`.
 
 Clone the repository:
 
@@ -190,6 +192,25 @@ Run the application demonstration:
 ./build/memdb_app
 ```
 
+Run the HTTP file server:
+
+```bash
+./build/memdb_server <file> [port] [ttl_ms]
+```
+
+The default port is `8080` and the default cache TTL is `10000` milliseconds.
+The server provides `GET /with` (read through the `CacheManager`), `GET
+/without` (read the file directly), and `GET /stats` (JSON cache hit/miss
+statistics). A request to `/with` refreshes the cached file's TTL.
+`GET /dashboard` serves a browser dashboard that polls `GET /api/stats` every
+two seconds. `GET /stats` remains available as an alias for the stats API.
+
+For development, `dev.py` builds and starts the server in one command:
+
+```bash
+python3 scripts/dev.py <file> [port] [ttl_ms]
+```
+
 On Windows, run the generated executable from the selected configuration
 directory, for example:
 
@@ -201,13 +222,13 @@ The project also provides a cross-platform Python helper for configure, build,
 and test operations:
 
 ```bash
-python3 build.py
+python3 scripts/build.py
 ```
 
 On Windows, the equivalent command is commonly:
 
 ```powershell
-py build.py
+py scripts/build.py
 ```
 
 ## Testing and Benchmarks
