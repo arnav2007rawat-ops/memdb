@@ -5,15 +5,39 @@
 CacheManager::CacheManager(std::size_t capacity, EvictionPolicyType type)
     : CacheManager(capacity, type == EvictionPolicyType::LRU
         ? std::unique_ptr<EvictionPolicy>(new LRUPolicy)
-        : std::unique_ptr<EvictionPolicy>(new FIFOPolicy)) {}
+        : std::unique_ptr<EvictionPolicy>(new FIFOPolicy)) {
+    policy_type_ = type;
+    known_policy_ = true;
+}
 
 CacheManager::CacheManager(std::size_t capacity,
                            std::unique_ptr<EvictionPolicy> policy)
-    : policy_(std::move(policy)), capacity_(capacity) {
-    if (!policy_) policy_ = std::unique_ptr<EvictionPolicy>(new LRUPolicy);
+    : policy_(std::move(policy)),
+      capacity_(capacity),
+      policy_type_(EvictionPolicyType::LRU),
+      known_policy_(false) {
+    if (!policy_) {
+        policy_ = std::unique_ptr<EvictionPolicy>(new LRUPolicy);
+        policy_type_ = EvictionPolicyType::LRU;
+        known_policy_ = true;
+    } else if (dynamic_cast<LRUPolicy*>(policy_.get()) != nullptr) {
+        policy_type_ = EvictionPolicyType::LRU;
+        known_policy_ = true;
+    } else if (dynamic_cast<FIFOPolicy*>(policy_.get()) != nullptr) {
+        policy_type_ = EvictionPolicyType::FIFO;
+        known_policy_ = true;
+    }
 }
 
 bool CacheManager::set(const std::string& key, const std::string& value) {
+    const bool stored = set_value(key, value);
+    if (stored) {
+        ++timing_stats_.set_operations;
+    }
+    return stored;
+}
+
+bool CacheManager::set_value(const std::string& key, const std::string& value) {
     expire_entries();
     if (capacity_ == 0) return false;
     CacheEntry* entry = table_.find(key);
@@ -30,13 +54,17 @@ bool CacheManager::set(const std::string& key, const std::string& value) {
 
 bool CacheManager::set(const std::string& key, const std::string& value,
                        std::chrono::milliseconds ttl) {
-    if (!set(key, value)) return false;
+    if (!set_value(key, value)) return false;
     CacheEntry* entry = table_.find(key);
     entry->has_expiration = true;
     entry->expires_at = entry->created_at + ttl;
     expirations_.push({entry->expires_at, key});
     expire_entries();
-    return table_.contains(key);
+    const bool stored = table_.contains(key);
+    if (stored) {
+        ++timing_stats_.set_operations;
+    }
+    return stored;
 }
 
 void CacheManager::expire_entries() {
@@ -46,7 +74,9 @@ void CacheManager::expire_entries() {
         CacheEntry* entry = table_.find(record.key);
         if (entry && entry->has_expiration && entry->expires_at == record.expires_at) {
             policy_->on_remove(record.key);
-            table_.remove(record.key);
+            if (table_.remove(record.key)) {
+                ++timing_stats_.ttl_expirations;
+            }
         }
     }
 }
@@ -62,7 +92,16 @@ void CacheManager::evict_if_needed() {
         const std::optional<std::string> key = policy_->evict_key();
         if (!key) break;
         policy_->on_remove(*key);
-        table_.remove(*key);
+        if (table_.remove(*key)) {
+            ++timing_stats_.capacity_evictions;
+            if (known_policy_) {
+                if (policy_type_ == EvictionPolicyType::LRU) {
+                    ++timing_stats_.lru_evictions;
+                } else {
+                    ++timing_stats_.fifo_evictions;
+                }
+            }
+        }
     }
 }
 
@@ -95,7 +134,11 @@ bool CacheManager::remove(const std::string& key) {
     expire_entries();
     if (!table_.contains(key)) return false;
     policy_->on_remove(key);
-    return table_.remove(key);
+    const bool removed = table_.remove(key);
+    if (removed) {
+        ++timing_stats_.delete_operations;
+    }
+    return removed;
 }
 void CacheManager::clear() {
     table_.clear();

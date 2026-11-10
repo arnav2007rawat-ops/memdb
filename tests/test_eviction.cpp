@@ -8,5 +8,9 @@ int main() {
     fifo.set("c", "3");
     assert(!fifo.contains("a"));
     assert(fifo.contains("b") && fifo.contains("c"));
+    assert(fifo.timing_stats().capacity_evictions == 1);
+    assert(fifo.timing_stats().fifo_evictions == 1);
+    assert(fifo.timing_stats().lru_evictions == 0);
+    assert(fifo.timing_stats().set_operations == 3);
     return 0;
 }
