@@ -24,6 +24,8 @@ public:
     void clear();
 
 private:
+    friend class HashTable;
+
     struct Node {
         CacheEntry entry;
         Node* next;
