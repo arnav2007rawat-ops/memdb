@@ -6,9 +6,13 @@
 int main() {
     CacheManager cache(4);
     cache.set("short", "value", std::chrono::milliseconds(20));
+    const std::size_t before_expiration = cache.current_memory_usage();
+    assert(before_expiration > 0);
     assert(cache.contains("short"));
     std::this_thread::sleep_for(std::chrono::milliseconds(35));
     assert(!cache.contains("short"));
+    assert(cache.current_memory_usage() == 0);
+    assert(cache.peak_memory_usage() == before_expiration);
     assert(cache.timing_stats().ttl_expirations == 1);
     assert(cache.timing_stats().capacity_evictions == 0);
     assert(cache.timing_stats().delete_operations == 0);

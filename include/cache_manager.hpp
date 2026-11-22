@@ -43,8 +43,16 @@ public:
     std::size_t capacity() const { return capacity_; }
     std::size_t purge_expired();
     const CacheTimingStats& timing_stats() const { return timing_stats_; }
+    // Estimate includes CacheEntry, linked-list next pointer, and key/value bytes.
+    // It excludes bucket arrays, policy state, TTL heap records, allocator
+    // overhead, and unused string capacity.
+    std::size_t current_memory_usage() const { return current_memory_usage_; }
+    std::size_t peak_memory_usage() const { return peak_memory_usage_; }
 
 private:
+    static std::size_t entry_memory_usage(const CacheEntry& entry);
+    void add_memory_usage(std::size_t bytes);
+    void remove_memory_usage(std::size_t bytes);
     bool set_value(const std::string& key, const std::string& value);
     void expire_entries();
     void evict_if_needed();
@@ -55,4 +63,6 @@ private:
     CacheTimingStats timing_stats_;
     EvictionPolicyType policy_type_;
     bool known_policy_;
+    std::size_t current_memory_usage_ = 0;
+    std::size_t peak_memory_usage_ = 0;
 };
