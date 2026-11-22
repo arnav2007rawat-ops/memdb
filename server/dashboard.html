@@ -12,138 +12,376 @@
       background: #0b1020;
     }
     * { box-sizing: border-box; }
-    body {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 3rem 1.25rem;
-      background: #0b1020;
-    }
-    header { margin-bottom: 2rem; }
-    h1 { margin: 0 0 .4rem; letter-spacing: -.04em; }
-    .subtitle { color: #9eabd0; margin: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
-    .card {
+    body { max-width: 1080px; margin: 0 auto; padding: 2.5rem 1.25rem; background: #0b1020; }
+    header { display: flex; justify-content: space-between; gap: 1rem; align-items: end; margin-bottom: 1.5rem; }
+    h1, h2 { margin: 0 0 .4rem; letter-spacing: -.04em; }
+    h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+    .subtitle, .muted, .label { color: #9eabd0; }
+    .subtitle { margin: 0; }
+    .section { margin-top: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 1rem; }
+    .card, .panel {
       border: 1px solid #ffffff1a;
       border-radius: 1rem;
-      padding: 1.15rem;
-      background: #151c32cc;
+      padding: 1rem;
+      background: #151c32;
       box-shadow: 0 1rem 2rem #0003;
     }
-    .label { color: #9eabd0; font-size: .85rem; }
-    .value { display: block; font-size: 1.8rem; font-weight: 750; margin-top: .4rem; }
-    .timing { grid-column: 1 / -1; }
-    .bar-row { margin: 1rem 0; }
-    .bar-header { display: flex; justify-content: space-between; margin-bottom: .45rem; }
-    .bar-track { height: .8rem; overflow: hidden; border-radius: 999px; background: #ffffff12; }
-    .bar {
-      width: 0;
-      height: 100%;
-      border-radius: inherit;
-      transition: width .5s ease;
-    }
-    .bar.with { background: linear-gradient(90deg, #6d5dfc, #a78bfa); }
-    .bar.without { background: linear-gradient(90deg, #06b6d4, #2dd4bf); }
-    #error { color: #fda4af; min-height: 1.5rem; }
-    form {
-      display: flex;
-      align-items: center;
-      gap: .75rem;
-      margin: 1.5rem 0;
-      padding: 1rem;
-      border: 1px solid #ffffff1a;
-      border-radius: 1rem;
-      background: #151c32aa;
-    }
+    .label { display: block; font-size: .82rem; }
+    .value { display: block; font-size: 1.55rem; font-weight: 750; margin-top: .35rem; }
+    .wide { grid-column: 1 / -1; }
+    .toolbar, form { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+    .toolbar { justify-content: flex-end; }
     input, button {
-      font: inherit;
-      color: inherit;
-      border: 1px solid #ffffff24;
-      border-radius: .55rem;
-      padding: .55rem .75rem;
-      background: #ffffff0d;
+      font: inherit; color: inherit; border: 1px solid #ffffff24;
+      border-radius: .55rem; padding: .55rem .75rem; background: #ffffff0d;
     }
     button { cursor: pointer; background: #6658e8; border-color: transparent; font-weight: 700; }
+    button.secondary { background: #ffffff12; border-color: #ffffff24; }
     button:hover { background: #7c6ff2; }
-    @media (max-width: 520px) { form { align-items: stretch; flex-direction: column; } }
+    button.secondary:hover { background: #ffffff20; }
+    button:disabled { cursor: wait; opacity: .6; }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    .chart-panel { min-width: 0; }
+    canvas { display: block; width: 100%; height: 190px; margin-top: .8rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .8rem; color: #b7c1dc; }
+    .legend span::before { content: ""; display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .35rem; background: var(--color); }
+    .bar-row { margin: 1rem 0; }
+    .bar-header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .45rem; }
+    .bar-track { height: .8rem; overflow: hidden; border-radius: 999px; background: #ffffff12; }
+    .bar { width: 0; height: 100%; border-radius: inherit; transition: width .5s ease; }
+    .bar.with { background: #8b7cff; }
+    .bar.without { background: #2dd4bf; }
+    .comparison-note { margin: .8rem 0 0; font-size: .85rem; }
+    .benchmark-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; margin-top: 1rem; }
+    .result { border: 1px solid #ffffff14; border-radius: .7rem; padding: .8rem; }
+    .result h3 { margin: 0 0 .6rem; font-size: .95rem; }
+    .result-row { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem 0; font-size: .86rem; }
+    #error { color: #fda4af; min-height: 1.4rem; }
+    .status { min-height: 1.4rem; color: #a7f3d0; }
+    @media (max-width: 680px) {
+      header { align-items: start; flex-direction: column; }
+      .toolbar { justify-content: start; }
+      body { padding-top: 1.5rem; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>MemDB Dashboard</h1>
-    <p class="subtitle">Cache performance at a glance</p>
-  </header>
-  <form id="benchmark">
-    <label for="request_count">Requests (even number):</label>
-    <input id="request_count" type="number" min="2" step="2" value="10">
-    <button type="submit">Run requests</button>
-  </form>
-  <p id="error"></p>
-  <div class="grid">
-    <div class="card"><span class="label">With requests</span><span class="value" id="with_requests">-</span></div>
-    <div class="card"><span class="label">Without requests</span><span class="value" id="without_requests">-</span></div>
-    <div class="card"><span class="label">Cache hits</span><span class="value" id="cache_hits">-</span></div>
-    <div class="card"><span class="label">Cache misses</span><span class="value" id="cache_misses">-</span></div>
-    <div class="card"><span class="label">Hit rate</span><span class="value" id="hit_rate_percent">-</span></div>
-    <div class="card"><span class="label">Miss rate</span><span class="value" id="miss_rate_percent">-</span></div>
-    <div class="card"><span class="label">Cached entries</span><span class="value" id="cached_entries">-</span></div>
-    <div class="card timing">
-      <span class="label">Average request timing</span>
-      <div class="bar-row">
-        <div class="bar-header"><span>/with (cached)</span><strong id="total_with_ms">-</strong></div>
-        <div class="bar-track"><div class="bar with" id="with_bar"></div></div>
-        <small class="label">Average: <span id="average_with_ms">-</span></small>
-      </div>
-      <div class="bar-row">
-        <div class="bar-header"><span>/without (direct)</span><strong id="total_without_ms">-</strong></div>
-        <div class="bar-track"><div class="bar without" id="without_bar"></div></div>
-        <small class="label">Average: <span id="average_without_ms">-</span></small>
-      </div>
-      <small class="label">Bars show total time and are scaled against the slower route.</small>
+    <div>
+      <h1>MemDB Dashboard</h1>
+      <p class="subtitle">Cache performance and request analytics</p>
     </div>
-  </div>
+    <div class="toolbar">
+      <button id="refresh" class="secondary" type="button">Refresh</button>
+      <button id="pause" class="secondary" type="button">Pause polling</button>
+      <button id="reset_history" class="secondary" type="button">Reset history</button>
+    </div>
+  </header>
+  <p id="error"></p>
+
+  <section class="section">
+    <h2>Cache overview</h2>
+    <div class="grid">
+      <div class="card"><span class="label">Total GET requests</span><span class="value" id="total_get_requests">-</span></div>
+      <div class="card"><span class="label">Cache hits</span><span class="value" id="cache_hits">-</span></div>
+      <div class="card"><span class="label">Cache misses</span><span class="value" id="cache_misses">-</span></div>
+      <div class="card"><span class="label">Hit rate</span><span class="value" id="hit_rate_percent">-</span></div>
+      <div class="card"><span class="label">Miss rate</span><span class="value" id="miss_rate_percent">-</span></div>
+      <div class="card"><span class="label">Cached entries</span><span class="value" id="cached_entries">-</span></div>
+      <div class="card"><span class="label">Current memory</span><span class="value" id="current_memory_usage_bytes">-</span></div>
+      <div class="card"><span class="label">Peak memory</span><span class="value" id="peak_memory_usage_bytes">-</span></div>
+      <div class="card"><span class="label">Capacity evictions</span><span class="value" id="capacity_evictions">-</span></div>
+      <div class="card"><span class="label">LRU evictions</span><span class="value" id="lru_evictions">-</span></div>
+      <div class="card"><span class="label">FIFO evictions</span><span class="value" id="fifo_evictions">-</span></div>
+      <div class="card"><span class="label">TTL expirations</span><span class="value" id="ttl_expirations">-</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Cache activity</h2>
+    <div class="chart-grid">
+      <div class="panel chart-panel">
+        <span class="label">Cumulative cache hits and misses</span>
+        <canvas id="hit_miss_chart" aria-label="Cache hit and miss history"></canvas>
+        <div class="legend"><span style="--color:#8b7cff">Hits</span><span style="--color:#fb7185">Misses</span></div>
+      </div>
+      <div class="panel chart-panel">
+        <span class="label">Request activity per polling interval</span>
+        <canvas id="request_chart" aria-label="Request activity history"></canvas>
+        <div class="legend"><span style="--color:#38bdf8">Requests</span></div>
+      </div>
+      <div class="panel chart-panel">
+        <span class="label">Eviction and expiration changes per interval</span>
+        <canvas id="eviction_chart" aria-label="Eviction and expiration history"></canvas>
+        <div class="legend"><span style="--color:#f59e0b">LRU</span><span style="--color:#2dd4bf">FIFO</span><span style="--color:#fb7185">TTL</span></div>
+      </div>
+    </div>
+    <p class="muted">Charts use cumulative API counters and derive interval changes from successive polls; they are not timestamped event logs.</p>
+  </section>
+
+  <section class="section panel">
+    <h2>Cached versus direct access</h2>
+    <div class="bar-row">
+      <div class="bar-header"><span>/with — CacheManager</span><strong id="total_with_ms">-</strong></div>
+      <div class="bar-track"><div class="bar with" id="with_bar"></div></div>
+      <small class="label">Average: <span id="average_with_ms">-</span> · Requests: <span id="with_route_requests">-</span></small>
+    </div>
+    <div class="bar-row">
+      <div class="bar-header"><span>/without — direct file access</span><strong id="total_without_ms">-</strong></div>
+      <div class="bar-track"><div class="bar without" id="without_bar"></div></div>
+      <small class="label">Average: <span id="average_without_ms">-</span> · Requests: <span id="without_route_requests">-</span></small>
+    </div>
+    <p id="comparison_note" class="comparison-note muted">Waiting for measurements.</p>
+    <p class="muted">Direct access may still benefit from the operating system's filesystem cache.</p>
+  </section>
+
+  <section class="section panel">
+    <h2>Session benchmark</h2>
+    <form id="benchmark">
+      <label for="request_count">Even request count:</label>
+      <input id="request_count" type="number" min="2" step="2" value="10">
+      <button id="benchmark_button" type="submit">Run benchmark</button>
+    </form>
+    <p id="benchmark_status" class="status">No benchmark run yet.</p>
+    <div class="benchmark-grid">
+      <div class="result">
+        <h3>/with — cached route</h3>
+        <div class="result-row"><span>Completed</span><strong id="bench_with_completed">-</strong></div>
+        <div class="result-row"><span>Failed</span><strong id="bench_with_failed">-</strong></div>
+        <div class="result-row"><span>Average</span><strong id="bench_with_average">-</strong></div>
+        <div class="result-row"><span>p50 / p95 / p99</span><strong id="bench_with_percentiles">-</strong></div>
+        <div class="result-row"><span>Throughput</span><strong id="bench_with_throughput">-</strong></div>
+      </div>
+      <div class="result">
+        <h3>/without — direct route</h3>
+        <div class="result-row"><span>Completed</span><strong id="bench_without_completed">-</strong></div>
+        <div class="result-row"><span>Failed</span><strong id="bench_without_failed">-</strong></div>
+        <div class="result-row"><span>Average</span><strong id="bench_without_average">-</strong></div>
+        <div class="result-row"><span>p50 / p95 / p99</span><strong id="bench_without_percentiles">-</strong></div>
+        <div class="result-row"><span>Throughput</span><strong id="bench_without_throughput">-</strong></div>
+      </div>
+      <div class="result">
+        <h3>Run details</h3>
+        <div class="result-row"><span>Wall time</span><strong id="bench_wall_time">-</strong></div>
+        <div class="result-row"><span>Last run</span><strong id="bench_last_run">-</strong></div>
+        <div class="result-row"><span>Measurement</span><strong>Browser client</strong></div>
+      </div>
+    </div>
+    <p class="muted">Benchmark percentiles and throughput are measured by this browser run. They are separate from cumulative server statistics.</p>
+  </section>
+
   <script>
-    async function updateStats() {
-      const error = document.getElementById("error");
-      try {
-        const response = await fetch("/api/stats");
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const stats = await response.json();
-        for (const [key, value] of Object.entries(stats)) {
-          const element = document.getElementById(key);
-          if (element) {
-            element.textContent = key.endsWith("_percent")
-              ? `${value.toFixed(2)}%`
-              : key.endsWith("_ms") ? `${value.toFixed(2)} ms` : value;
-          }
-        }
-        const maxTime = Math.max(stats.total_with_ms, stats.total_without_ms, 0.001);
-        document.getElementById("with_bar").style.width =
-          `${stats.total_with_ms / maxTime * 100}%`;
-        document.getElementById("without_bar").style.width =
-          `${stats.total_without_ms / maxTime * 100}%`;
-        error.textContent = "";
-      } catch (requestError) {
-        error.textContent = `Unable to load statistics: ${requestError.message}`;
+    const history = [];
+    const maxHistory = 30;
+    let pollInFlight = false;
+    let pollingPaused = false;
+    let latestStats = null;
+
+    const number = (value) => Number.isFinite(Number(value)) ? Number(value) : null;
+    const text = (value) => value === null || value === undefined ? "Unavailable" : String(value);
+    const integerText = (value) => number(value) === null ? "Unavailable" : Math.round(Number(value)).toLocaleString();
+    const msText = (value) => number(value) === null ? "Unavailable" : `${Number(value).toFixed(2)} ms`;
+    const percentText = (value) => number(value) === null ? "Unavailable" : `${Number(value).toFixed(2)}%`;
+    function memoryText(value) {
+      const bytes = number(value);
+      if (bytes === null) return "Unavailable";
+      if (bytes < 1024) return `${Math.round(bytes)} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    function setText(id, value) { document.getElementById(id).textContent = text(value); }
+    function setNumber(id, value) { document.getElementById(id).textContent = integerText(value); }
+
+    function updateOverview(stats) {
+      const withRequests = number(stats.with_requests);
+      const withoutRequests = number(stats.without_requests);
+      setNumber("total_get_requests", withRequests === null || withoutRequests === null
+        ? null : withRequests + withoutRequests);
+      setNumber("cache_hits", stats.cache_hits);
+      setNumber("cache_misses", stats.cache_misses);
+      setText("hit_rate_percent", percentText(stats.hit_rate_percent));
+      setText("miss_rate_percent", percentText(stats.miss_rate_percent));
+      setNumber("cached_entries", stats.cached_entries);
+      setText("current_memory_usage_bytes", memoryText(stats.current_memory_usage_bytes));
+      setText("peak_memory_usage_bytes", memoryText(stats.peak_memory_usage_bytes));
+      setNumber("capacity_evictions", stats.capacity_evictions);
+      setNumber("lru_evictions", stats.lru_evictions);
+      setNumber("fifo_evictions", stats.fifo_evictions);
+      setNumber("ttl_expirations", stats.ttl_expirations);
+      setNumber("with_route_requests", stats.with_requests);
+      setNumber("without_route_requests", stats.without_requests);
+      setText("total_with_ms", msText(stats.total_with_ms));
+      setText("total_without_ms", msText(stats.total_without_ms));
+      setText("average_with_ms", msText(stats.average_with_ms));
+      setText("average_without_ms", msText(stats.average_without_ms));
+
+      const withTotal = number(stats.total_with_ms);
+      const withoutTotal = number(stats.total_without_ms);
+      const maxTotal = Math.max(withTotal || 0, withoutTotal || 0, 0.001);
+      document.getElementById("with_bar").style.width = withTotal === null ? "0" : `${withTotal / maxTotal * 100}%`;
+      document.getElementById("without_bar").style.width = withoutTotal === null ? "0" : `${withoutTotal / maxTotal * 100}%`;
+
+      const withAverage = number(stats.average_with_ms);
+      const withoutAverage = number(stats.average_without_ms);
+      const note = document.getElementById("comparison_note");
+      if (withAverage === null || withoutAverage === null || withoutAverage <= 0) {
+        note.textContent = "Performance comparison is unavailable.";
+      } else if (withAverage < withoutAverage) {
+        note.textContent = `The cached route is currently ${((withoutAverage - withAverage) / withoutAverage * 100).toFixed(2)}% faster on average.`;
+      } else if (withAverage > withoutAverage) {
+        note.textContent = `The cached route is currently ${((withAverage - withoutAverage) / withoutAverage * 100).toFixed(2)}% slower on average.`;
+      } else {
+        note.textContent = "Both routes currently have the same average measured time.";
       }
     }
+
+    function delta(current, previous, key) {
+      const now = number(current[key]);
+      const before = previous ? number(previous[key]) : null;
+      return now === null ? 0 : Math.max(0, before === null ? 0 : now - before);
+    }
+
+    function drawChart(id, series) {
+      const canvas = document.getElementById(id);
+      const width = canvas.clientWidth;
+      const height = 190;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = "#ffffff14";
+      ctx.lineWidth = 1;
+      for (let row = 1; row < 4; row += 1) {
+        const y = row * height / 4;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+      const points = history.length;
+      if (points < 2) return;
+      const maxValue = Math.max(...series.flatMap((line) => line.values), 1);
+      series.forEach((line) => {
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        line.values.forEach((value, index) => {
+          const x = index * width / (points - 1);
+          const y = height - (value / maxValue) * (height - 12) - 6;
+          if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+    }
+
+    function redrawCharts() {
+      const snapshots = history.map((item) => item.stats);
+      const previous = (index) => index > 0 ? snapshots[index - 1] : null;
+      drawChart("hit_miss_chart", [
+        { color: "#8b7cff", values: snapshots.map((s) => number(s.cache_hits) || 0) },
+        { color: "#fb7185", values: snapshots.map((s) => number(s.cache_misses) || 0) }
+      ]);
+      drawChart("request_chart", [{
+        color: "#38bdf8",
+        values: snapshots.map((s, i) => delta(s, previous(i), "with_requests") + delta(s, previous(i), "without_requests"))
+      }]);
+      drawChart("eviction_chart", [
+        { color: "#f59e0b", values: snapshots.map((s, i) => delta(s, previous(i), "lru_evictions")) },
+        { color: "#2dd4bf", values: snapshots.map((s, i) => delta(s, previous(i), "fifo_evictions")) },
+        { color: "#fb7185", values: snapshots.map((s, i) => delta(s, previous(i), "ttl_expirations")) }
+      ]);
+    }
+
+    async function updateStats() {
+      if (pollInFlight || pollingPaused) return;
+      pollInFlight = true;
+      try {
+        const response = await fetch("/api/stats", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const stats = await response.json();
+        latestStats = stats;
+        history.push({ time: Date.now(), stats });
+        while (history.length > maxHistory) history.shift();
+        updateOverview(stats);
+        redrawCharts();
+        document.getElementById("error").textContent = "";
+      } catch (requestError) {
+        document.getElementById("error").textContent = `Unable to load statistics: ${requestError.message}`;
+      } finally {
+        pollInFlight = false;
+      }
+    }
+
+    function percentile(values, percentileValue) {
+      if (!values.length) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      const index = Math.min(sorted.length - 1, Math.ceil(percentileValue / 100 * sorted.length) - 1);
+      return sorted[Math.max(0, index)];
+    }
+    function updateBenchmarkRoute(prefix, results, wallMs) {
+      const successful = results.filter((result) => result.ok);
+      setNumber(`bench_${prefix}_completed`, successful.length);
+      setNumber(`bench_${prefix}_failed`, results.length - successful.length);
+      const values = successful.map((result) => result.duration);
+      const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+      setText(`bench_${prefix}_average`, msText(average));
+      setText(`bench_${prefix}_percentiles`, values.length
+        ? `${msText(percentile(values, 50))} / ${msText(percentile(values, 95))} / ${msText(percentile(values, 99))}`
+        : "Unavailable");
+      setText(`bench_${prefix}_throughput`, values.length && wallMs > 0
+        ? `${(values.length / wallMs * 1000).toFixed(2)} req/s`
+        : "Unavailable");
+    }
+    async function timedRequest(path) {
+      const started = performance.now();
+      try {
+        const response = await fetch(path, { cache: "no-store" });
+        await response.arrayBuffer();
+        return { ok: response.ok, duration: performance.now() - started };
+      } catch (error) {
+        return { ok: false, duration: performance.now() - started };
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", updateStats);
+    document.getElementById("pause").addEventListener("click", (event) => {
+      pollingPaused = !pollingPaused;
+      event.target.textContent = pollingPaused ? "Resume polling" : "Pause polling";
+      if (!pollingPaused) updateStats();
+    });
+    document.getElementById("reset_history").addEventListener("click", () => {
+      history.length = 0;
+      redrawCharts();
+    });
     document.getElementById("benchmark").addEventListener("submit", async (event) => {
       event.preventDefault();
       const count = Number(document.getElementById("request_count").value);
-      const error = document.getElementById("error");
+      const status = document.getElementById("benchmark_status");
+      const button = document.getElementById("benchmark_button");
       if (!Number.isInteger(count) || count < 2 || count % 2 !== 0) {
-        error.textContent = "Enter a positive even request count.";
+        status.textContent = "Enter a positive even request count.";
         return;
       }
-      error.textContent = `Sending ${count / 2} requests to each route...`;
+      button.disabled = true;
+      status.textContent = `Running ${count / 2} requests per route...`;
+      const started = performance.now();
       const requests = [];
       for (let index = 0; index < count / 2; index += 1) {
-        requests.push(fetch("/with"));
-        requests.push(fetch("/without"));
+        requests.push(timedRequest("/with").then((result) => ({ route: "with", ...result })));
+        requests.push(timedRequest("/without").then((result) => ({ route: "without", ...result })));
       }
-      await Promise.all(requests);
-      await updateStats();
-      error.textContent = `Completed ${count} requests (${count / 2} per route).`;
+      const results = await Promise.all(requests);
+      const wallMs = performance.now() - started;
+      updateBenchmarkRoute("with", results.filter((result) => result.route === "with"), wallMs);
+      updateBenchmarkRoute("without", results.filter((result) => result.route === "without"), wallMs);
+      setText("bench_wall_time", msText(wallMs));
+      setText("bench_last_run", new Date().toLocaleTimeString());
+      const failed = results.filter((result) => !result.ok).length;
+      status.textContent = `Completed ${results.length - failed} requests; ${failed} failed.`;
+      button.disabled = false;
+      updateStats();
     });
+    window.addEventListener("resize", redrawCharts);
     updateStats();
     setInterval(updateStats, 2000);
   </script>

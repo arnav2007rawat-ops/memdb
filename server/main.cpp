@@ -140,7 +140,16 @@ Response handle_request(const std::string& request, const std::string& file_path
              << ",\n"
              << "  \"average_with_ms\": " << average_with_ms << ",\n"
              << "  \"average_without_ms\": " << average_without_ms << ",\n"
-             << "  \"cached_entries\": " << cache.size() << "\n"
+             << "  \"cached_entries\": " << cache.size() << ",\n"
+             << "  \"current_memory_usage_bytes\": "
+             << cache.current_memory_usage() << ",\n"
+             << "  \"peak_memory_usage_bytes\": "
+             << cache.peak_memory_usage() << ",\n"
+             << "  \"capacity_evictions\": "
+             << cache_stats.capacity_evictions << ",\n"
+             << "  \"lru_evictions\": " << cache_stats.lru_evictions << ",\n"
+             << "  \"fifo_evictions\": " << cache_stats.fifo_evictions << ",\n"
+             << "  \"ttl_expirations\": " << cache_stats.ttl_expirations << "\n"
              << "}\n";
         return make_response(200, body.str(), "application/json; charset=utf-8");
     }
