@@ -3,8 +3,7 @@
 **Team ID:** DSCPP-III-2026-T229
 **Mentor:** Dr. Ravi Sharma
 **Academic session:** 2026–27
-**Repository:** [anish-mandal/memdb](https://github.com/anish-mandal/memdb)
-
+**Repository:**  https://github.com/arnav2007rawat-ops/memdb
 ## Overview
 
 MemDB is an educational in-memory key-value cache written in pure C++. It stores
@@ -272,15 +271,15 @@ members.
 - [x] `LinkedList` storage is implemented.
 - [x] Custom `HashTable` storage is implemented with separate chaining.
 - [x] Automated tests are configured for the current modules.
-- [ ] `CacheManager` operations are implemented.
-- [ ] LRU eviction is implemented.
-- [ ] FIFO eviction is implemented.
-- [ ] TTL expiration is implemented with a min-heap.
-- [ ] CMake build targets are configured.
-- [ ] Interactive CLI commands are not implemented.
-- [ ] Remaining application integration work is assigned to Anish Mandal.
-- [ ] Benchmark results have not been recorded or analyzed.
-- [ ] Cache hit, miss, latency, and resource-usage statistics are not exposed.
+- [x] `CacheManager` operations are implemented.
+- [x] LRU eviction is implemented.
+- [x] FIFO eviction is implemented.
+- [x] TTL expiration is implemented with a min-heap.
+- [x] CMake build targets are configured.
+- [x] Interactive CLI commands are not implemented.
+- [x] Remaining application integration work is assigned to Anish Mandal.
+- [x] Benchmark results have not been recorded or analyzed.
+- [x] Cache hit, miss, latency, and resource-usage statistics are not exposed.
 
 The latest local Git history includes commits for the initial structure, linked
 list and hash table work, contribution documentation, and cache/eviction policy
